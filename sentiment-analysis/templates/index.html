@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment · Analyse</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0c10;
+            --sidebar: #0f1015;
+            --surface: #13141a;
+            --surface2: #1a1b24;
+            --surface3: #1f2030;
+            --border: rgba(255,255,255,0.06);
+            --border2: rgba(255,255,255,0.10);
+            --text: #e8e6f0;
+            --muted: #6b6880;
+            --muted2: #9896aa;
+            --accent: #c9a84c;
+            --accent-glow: rgba(201,168,76,0.15);
+            --accent-dim: rgba(201,168,76,0.08);
+            --positive: #4ecca3;
+            --negative: #e05a7a;
+            --neutral: #8b8fb5;
+            --pos-bg: rgba(78,204,163,0.08);
+            --neg-bg: rgba(224,90,122,0.08);
+            --neu-bg: rgba(139,143,181,0.08);
+            --pos-border: rgba(78,204,163,0.18);
+            --neg-border: rgba(224,90,122,0.18);
+            --neu-border: rgba(139,143,181,0.18);
+            --user-bubble: #1c1e2b;
+            --ai-bubble: #13141a;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ─── SIDEBAR ─── */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.4rem 1rem;
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.3rem 0.5rem 1.4rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.2rem;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #c9a84c, #e8c96a);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+        }
+
+        .logo-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #fff;
+        }
+        .logo-text span { color: var(--accent); font-style: italic; }
+
+        .new-chat-btn {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 0.65rem 0.9rem;
+            background: var(--accent-dim);
+            border: 1px solid rgba(201,168,76,0.2);
+            border-radius: 10px;
+            color: var(--accent);
+            font-size: 0.82rem;
+            font-weight: 500;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+            user-select: none;
+            margin-bottom: 1.4rem;
+        }
+        .new-chat-btn:hover { background: rgba(201,168,76,0.14); border-color: rgba(201,168,76,0.35); }
+
+        .sidebar-section-label {
+            font-size: 0.65rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 0.5rem;
+            padding: 0 0.4rem;
+        }
+
+        .sidebar-history { display: flex; flex-direction: column; gap: 3px; }
+
+        .history-item {
+            padding: 0.5rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: var(--muted2);
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background 0.15s, color 0.15s;
+        }
+        .history-item:hover { background: var(--surface2); color: var(--text); }
+
+        /* ─── STATS PANEL in sidebar ─── */
+        .stats-panel {
+            margin-top: 1.2rem;
+            padding: 0.9rem;
+            background: var(--surface2);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+        .stats-panel-title {
+            font-size: 0.62rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 0.7rem;
+        }
+        .stats-row { display: flex; justify-content: space-between; gap: 6px; }
+        .stat-item {
+            flex: 1;
+            text-align: center;
+            padding: 0.5rem 0.3rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .stat-item.pos { border-color: var(--pos-border); background: var(--pos-bg); }
+        .stat-item.neg { border-color: var(--neg-border); background: var(--neg-bg); }
+        .stat-item.neu { border-color: var(--neu-border); background: var(--neu-bg); }
+        .stat-num {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .stat-item.pos .stat-num { color: var(--positive); }
+        .stat-item.neg .stat-num { color: var(--negative); }
+        .stat-item.neu .stat-num { color: var(--neutral); }
+        .stat-lbl { font-size: 0.6rem; color: var(--muted); margin-top: 2px; }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 1rem 0.5rem 0;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .avatar-sm {
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3a3050, #5a4870);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; color: var(--accent); font-weight: 600;
+        }
+        .user-meta { font-size: 0.78rem; color: var(--muted2); }
+
+        /* ─── MAIN ─── */
+        .main {
+            flex: 1; display: flex; flex-direction: column;
+            min-width: 0; position: relative;
+        }
+        .main::before {
+            content: '';
+            position: absolute; inset: 0;
+            background:
+                radial-gradient(ellipse 55% 45% at 15% 5%, rgba(201,168,76,0.05) 0%, transparent 55%),
+                radial-gradient(ellipse 45% 55% at 85% 90%, rgba(78,204,163,0.04) 0%, transparent 55%);
+            pointer-events: none; z-index: 0;
+        }
+
+        /* ─── TOPBAR ─── */
+        .topbar {
+            position: relative; z-index: 2;
+            padding: 0.85rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(11,12,16,0.7); backdrop-filter: blur(10px);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .topbar-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem; font-weight: 600; color: var(--text);
+        }
+        .topbar-badge {
+            font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+            background: var(--accent-glow); border: 1px solid rgba(201,168,76,0.25);
+            color: var(--accent); border-radius: 100px; padding: 3px 10px;
+        }
+        .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+        /* ─── FEATURE 1: Language Selector ─── */
+        .lang-select {
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            color: var(--muted2);
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            cursor: pointer;
+            outline: none;
+            font-family: 'DM Sans', sans-serif;
+        }
+        .lang-select:focus { border-color: rgba(201,168,76,0.35); }
+
+        /* ─── FEATURE 2: Export button ─── */
+        .export-btn {
+            display: flex; align-items: center; gap: 6px;
+            padding: 5px 12px;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            color: var(--muted2);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .export-btn:hover { background: var(--surface3); color: var(--text); }
+
+        /* ─── MESSAGES ─── */
+        .messages {
+            position: relative; z-index: 1;
+            flex: 1; overflow-y: auto;
+            padding: 2rem 0;
+            scroll-behavior: smooth;
+        }
+        .messages::-webkit-scrollbar { width: 4px; }
+        .messages::-webkit-scrollbar-track { background: transparent; }
+        .messages::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 4px; }
+
+        /* Welcome */
+        .welcome {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            height: 100%; text-align: center; padding: 2rem;
+            animation: fadeUp 0.6s ease both;
+        }
+        .welcome-icon {
+            width: 64px; height: 64px;
+            background: linear-gradient(135deg, #c9a84c22, #c9a84c44);
+            border: 1px solid rgba(201,168,76,0.3);
+            border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem; margin-bottom: 1.5rem;
+        }
+        .welcome h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem; font-weight: 700; color: #fff; margin-bottom: 0.6rem;
+        }
+        .welcome h2 em { font-style: italic; color: var(--accent); }
+        .welcome p { color: var(--muted); font-size: 0.9rem; max-width: 380px; line-height: 1.7; }
+
+        .welcome-suggestions {
+            display: flex; flex-wrap: wrap; gap: 8px;
+            margin-top: 1.8rem; justify-content: center; max-width: 500px;
+        }
+        .suggestion-chip {
+            background: var(--surface2); border: 1px solid var(--border2);
+            border-radius: 100px; padding: 7px 16px;
+            font-size: 0.8rem; color: var(--muted2); cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+        }
+        .suggestion-chip:hover {
+            border-color: rgba(201,168,76,0.35);
+            color: var(--accent); background: var(--accent-dim);
+        }
+
+        /* Message rows */
+        .message-row {
+            display: flex; padding: 0.9rem 2rem; gap: 1rem;
+            max-width: 860px; margin: 0 auto; width: 100%;
+            animation: msgIn 0.4s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg-avatar {
+            width: 34px; height: 34px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.85rem; flex-shrink: 0; margin-top: 2px;
+        }
+        .msg-avatar.user {
+            background: linear-gradient(135deg, #3a3050, #5a4870);
+            color: var(--accent); font-weight: 700; font-size: 0.75rem;
+        }
+        .msg-avatar.ai { background: linear-gradient(135deg, #c9a84c, #e8c96a); color: #0b0c10; }
+
+        .msg-body { flex: 1; min-width: 0; }
+        .msg-name {
+            font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;
+            margin-bottom: 0.4rem; color: var(--muted2);
+        }
+        .msg-name.ai-name { color: var(--accent); }
+
+        .user-text {
+            background: var(--user-bubble); border: 1px solid var(--border2);
+            border-radius: 4px 16px 16px 16px;
+            padding: 0.85rem 1.1rem; font-size: 0.9rem; line-height: 1.65;
+            color: var(--text); font-style: italic;
+            font-family: 'Playfair Display', serif;
+            display: inline-block; max-width: 100%;
+        }
+
+        /* ─── AI RESPONSE CARD ─── */
+        .ai-response {
+            background: var(--ai-bubble);
+            border: 1px solid var(--border);
+            border-radius: 4px 16px 16px 16px;
+            overflow: hidden;
+        }
+
+        /* Sentiment banner */
+        .sentiment-banner {
+            padding: 1.1rem 1.4rem;
+            display: flex; align-items: center; gap: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .sentiment-banner.positive { background: var(--pos-bg); }
+        .sentiment-banner.negative { background: var(--neg-bg); }
+        .sentiment-banner.neutral  { background: var(--neu-bg); }
+
+        .sb-emoji {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        }
+        .positive .sb-emoji { background: rgba(78,204,163,0.12); border: 1px solid var(--pos-border); }
+        .negative .sb-emoji { background: rgba(224,90,122,0.12); border: 1px solid var(--neg-border); }
+        .neutral  .sb-emoji { background: rgba(139,143,181,0.12); border: 1px solid var(--neu-border); }
+
+        .sb-info { flex: 1; }
+        .sb-label {
+            font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase;
+            color: var(--muted); font-weight: 500; margin-bottom: 3px;
+        }
+        .sb-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem; font-weight: 700;
+        }
+        .positive .sb-title { color: var(--positive); }
+        .negative .sb-title { color: var(--negative); }
+        .neutral  .sb-title { color: var(--neutral); }
+
+        .sb-confidence {
+            display: flex; flex-direction: column;
+            align-items: flex-end; gap: 4px;
+        }
+        .confidence-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+        .confidence-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem; font-weight: 700;
+        }
+        .positive .confidence-value { color: var(--positive); }
+        .negative .confidence-value { color: var(--negative); }
+        .neutral  .confidence-value { color: var(--neutral); }
+
+        .confidence-bar-wrap {
+            width: 64px; height: 4px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 100px; overflow: hidden;
+        }
+        .confidence-bar { height: 100%; border-radius: 100px; transition: width 1s cubic-bezier(0.22,1,0.36,1); }
+        .positive .confidence-bar { background: var(--positive); }
+        .negative .confidence-bar { background: var(--negative); }
+        .neutral  .confidence-bar  { background: var(--neutral); }
+
+        .ai-desc {
+            padding: 1rem 1.4rem;
+            font-size: 0.88rem; color: var(--muted2);
+            line-height: 1.7; border-bottom: 1px solid var(--border);
+        }
+
+        /* ─── FEATURE 3: Emotion Breakdown ─── */
+        .emotion-breakdown {
+            padding: 0.9rem 1.4rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .emotion-title {
+            font-size: 0.62rem; text-transform: uppercase;
+            letter-spacing: 0.14em; color: var(--muted);
+            margin-bottom: 0.75rem;
+        }
+        .emotion-bars { display: flex; flex-direction: column; gap: 7px; }
+        .emotion-row { display: flex; align-items: center; gap: 10px; }
+        .emotion-name { font-size: 0.72rem; color: var(--muted2); width: 70px; flex-shrink: 0; }
+        .emotion-track {
+            flex: 1; height: 6px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 100px; overflow: hidden;
+        }
+        .emotion-fill {
+            height: 100%; border-radius: 100px;
+            transition: width 1.2s cubic-bezier(0.22,1,0.36,1);
+        }
+        .emotion-pct { font-size: 0.68rem; color: var(--muted); width: 30px; text-align: right; flex-shrink: 0; }
+
+        /* ─── FEATURE 4: Keyword Highlights ─── */
+        .keyword-section {
+            padding: 0.9rem 1.4rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .keyword-title {
+            font-size: 0.62rem; text-transform: uppercase;
+            letter-spacing: 0.14em; color: var(--muted); margin-bottom: 0.65rem;
+        }
+        .keyword-text {
+            font-size: 0.88rem; line-height: 1.8; color: var(--muted2);
+        }
+        .kw-pos { background: rgba(78,204,163,0.2); color: #4ecca3; border-radius: 3px; padding: 1px 4px; }
+        .kw-neg { background: rgba(224,90,122,0.2); color: #e05a7a; border-radius: 3px; padding: 1px 4px; }
+        .kw-neu { background: rgba(139,143,181,0.15); color: #8b8fb5; border-radius: 3px; padding: 1px 4px; }
+
+        /* Tags */
+        .ai-tags { padding: 0.8rem 1.4rem; display: flex; flex-wrap: wrap; gap: 6px; }
+        .tag {
+            padding: 3px 10px; border-radius: 100px;
+            font-size: 0.7rem; letter-spacing: 0.05em;
+            font-weight: 500; border: 1px solid;
+        }
+        .tag.pos { background: var(--pos-bg); border-color: var(--pos-border); color: var(--positive); }
+        .tag.neg { background: var(--neg-bg); border-color: var(--neg-border); color: var(--negative); }
+        .tag.neu { background: var(--neu-bg); border-color: var(--neu-border); color: var(--neutral); }
+
+        /* ─── FEATURE 5: Text Metrics ─── */
+        .metrics-section {
+            padding: 0.9rem 1.4rem;
+            border-bottom: 1px solid var(--border);
+            display: flex; gap: 8px; flex-wrap: wrap;
+        }
+        .metric-chip {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.45rem 0.8rem;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .metric-chip-icon { font-size: 0.75rem; }
+        .metric-chip-label { font-size: 0.68rem; color: var(--muted); }
+        .metric-chip-val { font-size: 0.78rem; font-weight: 600; color: var(--muted2); margin-left: 3px; }
+
+        /* ─── FEATURE 6: Copy + Reaction row ─── */
+        .action-row {
+            padding: 0.65rem 1.4rem;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .action-btn {
+            display: flex; align-items: center; gap: 5px;
+            padding: 4px 10px;
+            background: transparent;
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            color: var(--muted);
+            font-size: 0.72rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .action-btn:hover { background: var(--surface2); color: var(--text); border-color: rgba(201,168,76,0.25); }
+        .action-btn.copied { color: var(--positive); border-color: var(--pos-border); }
+
+        .reaction-divider { flex: 1; }
+        .reaction-group { display: flex; gap: 4px; }
+        .react-btn {
+            width: 28px; height: 28px;
+            border: 1px solid var(--border);
+            background: transparent;
+            border-radius: 8px; cursor: pointer;
+            font-size: 0.85rem;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s; position: relative;
+        }
+        .react-btn:hover { background: var(--surface2); border-color: var(--border2); transform: scale(1.12); }
+        .react-btn.active { background: var(--accent-dim); border-color: rgba(201,168,76,0.3); }
+        .react-count {
+            position: absolute; top: -5px; right: -5px;
+            background: var(--accent); color: #0b0c10;
+            border-radius: 100px; font-size: 0.52rem;
+            font-weight: 700; padding: 1px 4px; display: none;
+        }
+        .react-count.show { display: block; }
+
+        /* Typing indicator */
+        .typing-indicator { display: flex; align-items: center; gap: 5px; padding: 1rem 1.4rem; }
+        .typing-dot {
+            width: 7px; height: 7px;
+            background: var(--accent); border-radius: 50%;
+            animation: typingBounce 1.2s ease-in-out infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+            40% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        /* ─── INPUT BAR ─── */
+        .input-area {
+            position: relative; z-index: 2;
+            padding: 1rem 2rem 1.5rem;
+            background: rgba(11,12,16,0.85);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border);
+        }
+        .input-inner { max-width: 860px; margin: 0 auto; position: relative; }
+
+        /* ─── FEATURE: Char counter ─── */
+        .char-counter {
+            position: absolute;
+            right: 52px; bottom: 14px;
+            font-size: 0.65rem; color: var(--muted);
+            pointer-events: none;
+        }
+        .char-counter.warn { color: var(--negative); }
+
+        .input-box {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 14px;
+            padding: 1rem 5.5rem 1rem 1.2rem;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.93rem; font-weight: 300;
+            resize: none; outline: none;
+            min-height: 54px; max-height: 180px;
+            line-height: 1.6;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            overflow-y: auto;
+        }
+        .input-box::placeholder { color: var(--muted); }
+        .input-box:focus {
+            border-color: rgba(201,168,76,0.35);
+            box-shadow: 0 0 0 3px rgba(201,168,76,0.07);
+        }
+
+        .send-btn {
+            position: absolute; right: 10px; bottom: 10px;
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #c9a84c, #e8c96a);
+            border: none; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 4px 14px rgba(201,168,76,0.3);
+            color: #0b0c10;
+        }
+        .send-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(201,168,76,0.4); }
+        .send-btn:active { transform: translateY(0); }
+
+        .input-hint {
+            text-align: center; margin-top: 0.6rem;
+            font-size: 0.68rem; color: var(--muted); letter-spacing: 0.05em;
+        }
+
+        /* ─── MODAL for Export ─── */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 100; display: none;
+            align-items: center; justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        .modal-overlay.show { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 16px;
+            padding: 1.8rem;
+            width: 380px; max-width: 90vw;
+            animation: slideUp 0.3s cubic-bezier(0.22,1,0.36,1);
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to   { transform: translateY(0); opacity: 1; }
+        }
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem; font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        .modal-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.4rem; }
+        .export-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.2rem; }
+        .export-option {
+            display: flex; align-items: center; gap: 12px;
+            padding: 0.85rem 1rem;
+            background: var(--surface2); border: 1px solid var(--border2);
+            border-radius: 10px; cursor: pointer;
+            transition: all 0.15s;
+        }
+        .export-option:hover { border-color: rgba(201,168,76,0.35); background: var(--accent-dim); }
+        .export-option-icon {
+            width: 36px; height: 36px; border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+        }
+        .export-option-label { font-size: 0.85rem; font-weight: 500; }
+        .export-option-sub { font-size: 0.72rem; color: var(--muted); }
+        .modal-close {
+            width: 100%; padding: 0.7rem;
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 10px; color: var(--muted2);
+            font-size: 0.83rem; cursor: pointer;
+            transition: all 0.15s;
+        }
+        .modal-close:hover { background: var(--surface3); color: var(--text); }
+
+        /* ─── TOAST ─── */
+        .toast {
+            position: fixed; bottom: 2rem; left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--surface2);
+            border: 1px solid rgba(201,168,76,0.3);
+            color: var(--accent); border-radius: 100px;
+            padding: 0.55rem 1.2rem;
+            font-size: 0.78rem;
+            z-index: 200; opacity: 0;
+            transition: all 0.3s;
+            pointer-events: none;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        * { scrollbar-width: thin; scrollbar-color: var(--surface3) transparent; }
+        @media (max-width: 640px) {
+            .sidebar { display: none; }
+            .message-row { padding: 0.7rem 1rem; }
+            .input-area { padding: 0.8rem 1rem 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">✦</div>
+        <div class="logo-text">Senti<span>ment</span></div>
+    </div>
+
+    <div class="new-chat-btn" onclick="clearChat()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Analysis
+    </div>
+
+    <div class="sidebar-section-label">Recent</div>
+    <div class="sidebar-history" id="sidebarHistory"></div>
+
+    <!-- FEATURE 6 PART: Session Stats -->
+    <div class="stats-panel" id="statsPanel" style="display:none;">
+        <div class="stats-panel-title">Session Stats</div>
+        <div class="stats-row">
+            <div class="stat-item pos">
+                <div class="stat-num" id="statPos">0</div>
+                <div class="stat-lbl">Positive</div>
+            </div>
+            <div class="stat-item neg">
+                <div class="stat-num" id="statNeg">0</div>
+                <div class="stat-lbl">Negative</div>
+            </div>
+            <div class="stat-item neu">
+                <div class="stat-num" id="statNeu">0</div>
+                <div class="stat-lbl">Neutral</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="avatar-sm">H</div>
+        <div class="user-meta">HARSHAAA</div>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+    <div class="topbar">
+        <div class="topbar-left">
+            <div class="topbar-title">Sentiment Analysis</div>
+            <div class="topbar-badge">✦ NLP Powered</div>
+        </div>
+        <div class="topbar-right">
+            <!-- FEATURE 1: Language Selector -->
+            <select class="lang-select" id="langSelect" title="Analysis Language Mode">
+                <option value="en">🌐 English</option>
+                <option value="formal">📋 Formal</option>
+                <option value="social">📱 Social Media</option>
+                <option value="review">⭐ Review Mode</option>
+            </select>
+            <!-- FEATURE 2: Export -->
+            <div class="export-btn" onclick="showExportModal()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export
+            </div>
+        </div>
+    </div>
+
+    <div class="messages" id="messages">
+        <div class="welcome" id="welcome">
+            <div class="welcome-icon">✦</div>
+            <h2>Detect the <em>tone</em><br>behind any text</h2>
+            <p>Type a review, tweet, comment, or any message. I'll analyse sentiment, emotions, keywords, and more.</p>
+            <div class="welcome-suggestions">
+                <div class="suggestion-chip" onclick="fillInput('I absolutely love this product! Best purchase I ever made.')">😊 Positive review</div>
+                <div class="suggestion-chip" onclick="fillInput('Terrible experience, never coming back. Completely disappointed.')">😠 Negative review</div>
+                <div class="suggestion-chip" onclick="fillInput('The package arrived on Tuesday as expected.')">😐 Neutral statement</div>
+                <div class="suggestion-chip" onclick="fillInput('Not bad, could be better. I have mixed feelings about it.')">😶 Mixed sentiment</div>
+                <div class="suggestion-chip" onclick="fillInput('This is literally the most incredible app I have ever used in my life!')">🤩 Strong emotion</div>
+                <div class="suggestion-chip" onclick="fillInput('The service was okay but nothing special. Average in every way.')">🤷 Average feedback</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <div class="input-inner">
+            <textarea class="input-box" id="inputBox" placeholder="Type any text to analyse its sentiment…" rows="1" maxlength="1000"></textarea>
+            <span class="char-counter" id="charCounter">0/1000</span>
+            <button class="send-btn" onclick="sendMessage()" id="sendBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
+        </div>
+        <div class="input-hint">Press Enter to send · Shift+Enter for new line · Max 1000 characters</div>
+    </div>
+</main>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="exportModal" onclick="hideExportModal(event)">
+    <div class="modal">
+        <div class="modal-title">Export Results</div>
+        <div class="modal-sub">Choose your export format</div>
+        <div class="export-options">
+            <div class="export-option" onclick="exportAs('json')">
+                <div class="export-option-icon" style="background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.2);">📄</div>
+                <div>
+                    <div class="export-option-label">JSON</div>
+                    <div class="export-option-sub">Raw structured data for developers</div>
+                </div>
+            </div>
+            <div class="export-option" onclick="exportAs('csv')">
+                <div class="export-option-icon" style="background:rgba(78,204,163,0.1);border:1px solid var(--pos-border);">📊</div>
+                <div>
+                    <div class="export-option-label">CSV Spreadsheet</div>
+                    <div class="export-option-sub">Import into Excel or Google Sheets</div>
+                </div>
+            </div>
+            <div class="export-option" onclick="exportAs('txt')">
+                <div class="export-option-icon" style="background:rgba(139,143,181,0.1);border:1px solid var(--neu-border);">📝</div>
+                <div>
+                    <div class="export-option-label">Plain Text Report</div>
+                    <div class="export-option-sub">Readable summary of all analyses</div>
+                </div>
+            </div>
+        </div>
+        <button class="modal-close" onclick="hideExportModal()">Cancel</button>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+    const input = document.getElementById('inputBox');
+    const messagesEl = document.getElementById('messages');
+    const welcome = document.getElementById('welcome');
+    const sidebarHistory = document.getElementById('sidebarHistory');
+    const charCounter = document.getElementById('charCounter');
+
+    let sessionData = [];
+    let sessionCounts = { positive: 0, negative: 0, neutral: 0 };
+
+    // ─── CHAR COUNTER ───
+    input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 180) + 'px';
+        const len = input.value.length;
+        charCounter.textContent = `${len}/1000`;
+        charCounter.classList.toggle('warn', len > 850);
+    });
+
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    function fillInput(text) {
+        input.value = text;
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+    }
+
+    function clearChat() {
+        messagesEl.innerHTML = '';
+        messagesEl.appendChild(welcome);
+        welcome.style.display = 'flex';
+        sessionData = [];
+        sessionCounts = { positive: 0, negative: 0, neutral: 0 };
+        sidebarHistory.innerHTML = '';
+        document.getElementById('statsPanel').style.display = 'none';
+    }
+
+    // ─── LEXICON ───
+    const lexicon = {
+        positive: ['love','loved','amazing','excellent','wonderful','great','fantastic','best','beautiful','happy','joy','awesome','brilliant','outstanding','superb','perfect','delight','delighted','thrilled','pleased','good','nice','like','enjoy','enjoyed','appreciate','appreciated','thank','thankful','grateful','impressed','impressive','exceptional','magnificent','fabulous','terrific','stellar','glorious','remarkable','pleasant','positive','helpful','recommend','worth','useful','efficient','incredible','superb','spectacular','phenomenal','extraordinary','marvelous','enchanting','captivating','inspiring','uplifting'],
+        negative: ['hate','hated','terrible','horrible','awful','worst','bad','poor','disappointed','disappointment','disgusting','dreadful','atrocious','appalling','abysmal','trash','garbage','useless','broken','waste','wasted','regret','regretted','annoyed','annoying','frustrated','frustrating','angry','anger','furious','disgusted','upset','sad','unhappy','dislike','disliked','miserable','pathetic','disaster','catastrophe','failure','failed','defective','cheated','ripped','scam','fraud','avoid','never','refund','complaint','complained','dreadful','horrific','deplorable','unacceptable','unbearable','intolerable','repulsive'],
+        neutral: ['arrived','received','product','item','order','package','day','time','delivery','information','details','noted','confirmed','scheduled','standard','typical','regular','normal','expected','stated','mentioned','described','reported','indicated','shown','displayed','presented']
+    };
+
+    // ─── EMOTION MAPPING ───
+    const emotionMap = {
+        positive: { joy: 0.45, trust: 0.25, anticipation: 0.15, surprise: 0.15 },
+        negative: { anger: 0.35, disgust: 0.25, fear: 0.2, sadness: 0.2 },
+        neutral:  { trust: 0.4, anticipation: 0.3, surprise: 0.15, joy: 0.15 }
+    };
+
+    const emotionColors = {
+        joy: '#f9d05e', trust: '#4ecca3', anticipation: '#c9a84c',
+        surprise: '#9b7fe8', anger: '#e05a7a', disgust: '#c16e3d',
+        fear: '#7b68b8', sadness: '#5b8ad8'
+    };
+
+    function analyseSentiment(text) {
+        const mode = document.getElementById('langSelect').value;
+        const words = text.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/);
+        let pos = 0, neg = 0, neu = 0;
+        const foundWords = { positive: [], negative: [], neutral: [] };
+
+        words.forEach(w => {
+            if (lexicon.positive.includes(w)) { pos += 1.5; foundWords.positive.push(w); }
+            if (lexicon.negative.includes(w)) { neg += 1.5; foundWords.negative.push(w); }
+            if (lexicon.neutral.includes(w))  { neu += 0.5; foundWords.neutral.push(w); }
+        });
+
+        // Negation modifier
+        const negators = ["not","no","never","don't","doesn't","didn't","won't","wouldn't","couldn't","can't"];
+        words.forEach((w, i) => {
+            if (negators.includes(w) && words[i+1]) {
+                if (lexicon.positive.includes(words[i+1])) { pos -= 2; neg += 1; }
+                if (lexicon.negative.includes(words[i+1])) { neg -= 2; pos += 0.5; }
+            }
+        });
+
+        // Intensifiers
+        const intensifiers = ['very','really','extremely','absolutely','totally','completely','incredibly','utterly'];
+        words.forEach((w, i) => {
+            if (intensifiers.includes(w)) { pos *= 1.1; neg *= 1.1; }
+        });
+
+        // Mode adjustment
+        if (mode === 'social') { pos *= 1.2; neg *= 1.2; }
+        if (mode === 'formal') { pos *= 0.85; neg *= 0.85; }
+
+        const total = Math.abs(pos) + Math.abs(neg) + neu + 0.001;
+        const posConf = Math.max(0, pos) / total;
+        const negConf = Math.max(0, neg) / total;
+        const neuConf = (neu + 0.5) / (total + 0.5);
+
+        let sentiment, confidence;
+        if (pos <= 0 && neg <= 0) {
+            sentiment = 'neutral'; confidence = Math.round(55 + Math.random()*20);
+        } else if (pos >= neg * 1.3) {
+            sentiment = 'positive'; confidence = Math.round(65 + posConf * 32);
+        } else if (neg >= pos * 1.3) {
+            sentiment = 'negative'; confidence = Math.round(65 + negConf * 32);
+        } else {
+            sentiment = 'neutral'; confidence = Math.round(50 + neuConf * 25);
+        }
+        confidence = Math.min(confidence, 97);
+
+        // Emotions
+        const baseEmotions = emotionMap[sentiment];
+        const emotions = Object.entries(baseEmotions).map(([name, base]) => ({
+            name: name.charAt(0).toUpperCase() + name.slice(1),
+            key: name,
+            pct: Math.round(Math.max(5, Math.min(95, (base * confidence) + (Math.random() * 14 - 7)))),
+            color: emotionColors[name]
+        })).sort((a,b) => b.pct - a.pct);
+
+        // Text stats
+        const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0).length;
+        const uniqueWords = new Set(words.filter(w => w.length > 0)).size;
+        const avgWordLen = words.reduce((a, w) => a + w.length, 0) / (words.length || 1);
+
+        const descriptors = {
+            positive: { emoji: '😊', label: 'POSITIVE', desc: 'The text carries a warm, optimistic tone — expressing satisfaction, enthusiasm, or genuine appreciation.', tags: ['Warm', 'Optimistic', 'Appreciative'] },
+            negative: { emoji: '😠', label: 'NEGATIVE', desc: 'The text expresses dissatisfaction, frustration, or disappointment — indicating a critical or unhappy perspective.', tags: ['Critical', 'Dissatisfied', 'Concerned'] },
+            neutral:  { emoji: '😐', label: 'NEUTRAL',  desc: 'The text reads as factual, impartial, or informational — without strong emotional leaning in either direction.', tags: ['Factual', 'Impartial', 'Informational'] }
+        };
+
+        return {
+            sentiment, confidence, ...descriptors[sentiment],
+            found: foundWords, emotions, text,
+            stats: {
+                words: words.filter(w=>w.length>0).length,
+                sentences, uniqueWords,
+                avgWordLen: avgWordLen.toFixed(1),
+                readability: avgWordLen < 5 ? 'Easy' : avgWordLen < 7 ? 'Medium' : 'Complex'
+            }
+        };
+    }
+
+    // ─── RENDER ───
+    function addUserMessage(text) {
+        welcome.style.display = 'none';
+        const row = document.createElement('div');
+        row.className = 'message-row';
+        row.innerHTML = `
+            <div class="msg-avatar user">H</div>
+            <div class="msg-body">
+                <div class="msg-name">You</div>
+                <div class="user-text">${escHtml(text)}</div>
+            </div>`;
+        messagesEl.appendChild(row);
+        scrollBottom();
+    }
+
+    function addTypingIndicator() {
+        const row = document.createElement('div');
+        row.className = 'message-row';
+        row.id = 'typing';
+        row.innerHTML = `
+            <div class="msg-avatar ai">✦</div>
+            <div class="msg-body">
+                <div class="msg-name ai-name">Sentiment AI</div>
+                <div class="ai-response">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>`;
+        messagesEl.appendChild(row);
+        scrollBottom();
+    }
+
+    function removeTyping() {
+        const t = document.getElementById('typing');
+        if (t) t.remove();
+    }
+
+    function addAIMessage(result) {
+        const cls = result.sentiment;
+        const tagClass = cls === 'positive' ? 'pos' : cls === 'negative' ? 'neg' : 'neu';
+        const id = 'r' + Date.now();
+
+        // FEATURE 4: Build highlighted keyword text
+        const words = result.text.split(/(\s+)/);
+        const highlightedText = words.map(w => {
+            const clean = w.toLowerCase().replace(/[^\w]/g, '');
+            if (lexicon.positive.includes(clean)) return `<span class="kw-pos">${escHtml(w)}</span>`;
+            if (lexicon.negative.includes(clean)) return `<span class="kw-neg">${escHtml(w)}</span>`;
+            if (lexicon.neutral.includes(clean)) return `<span class="kw-neu">${escHtml(w)}</span>`;
+            return escHtml(w);
+        }).join('');
+
+        // FEATURE 3: Emotion bars HTML
+        const emotionBarsHTML = result.emotions.map(e => `
+            <div class="emotion-row">
+                <div class="emotion-name">${e.name}</div>
+                <div class="emotion-track">
+                    <div class="emotion-fill" data-pct="${e.pct}" style="width:0%;background:${e.color}"></div>
+                </div>
+                <div class="emotion-pct">${e.pct}%</div>
+            </div>
+        `).join('');
+
+        const row = document.createElement('div');
+        row.className = 'message-row';
+        row.innerHTML = `
+            <div class="msg-avatar ai">✦</div>
+            <div class="msg-body">
+                <div class="msg-name ai-name">Sentiment AI</div>
+                <div class="ai-response" id="${id}">
+                    <div class="sentiment-banner ${cls}">
+                        <div class="sb-emoji">${result.emoji}</div>
+                        <div class="sb-info">
+                            <div class="sb-label">Sentiment Detected</div>
+                            <div class="sb-title">${result.label}</div>
+                        </div>
+                        <div class="sb-confidence">
+                            <div class="confidence-label">Confidence</div>
+                            <div class="confidence-value">${result.confidence}%</div>
+                            <div class="confidence-bar-wrap">
+                                <div class="confidence-bar" data-pct="${result.confidence}" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ai-desc">${result.desc}</div>
+
+                    <!-- FEATURE 3: Emotion Breakdown -->
+                    <div class="emotion-breakdown">
+                        <div class="emotion-title">Emotion Breakdown</div>
+                        <div class="emotion-bars">${emotionBarsHTML}</div>
+                    </div>
+
+                    <!-- FEATURE 4: Keyword Highlights -->
+                    <div class="keyword-section">
+                        <div class="keyword-title">
+                            Keyword Analysis &nbsp;
+                            <span style="color:var(--positive);font-size:0.6rem;">■ positive</span>&nbsp;
+                            <span style="color:var(--negative);font-size:0.6rem;">■ negative</span>&nbsp;
+                            <span style="color:var(--neutral);font-size:0.6rem;">■ neutral</span>
+                        </div>
+                        <div class="keyword-text">${highlightedText}</div>
+                    </div>
+
+                    <!-- FEATURE 5: Text Metrics -->
+                    <div class="metrics-section">
+                        <div class="metric-chip">
+                            <span class="metric-chip-icon">📝</span>
+                            <span class="metric-chip-label">Words</span>
+                            <span class="metric-chip-val">${result.stats.words}</span>
+                        </div>
+                        <div class="metric-chip">
+                            <span class="metric-chip-icon">📄</span>
+                            <span class="metric-chip-label">Sentences</span>
+                            <span class="metric-chip-val">${result.stats.sentences}</span>
+                        </div>
+                        <div class="metric-chip">
+                            <span class="metric-chip-icon">🔤</span>
+                            <span class="metric-chip-label">Unique Words</span>
+                            <span class="metric-chip-val">${result.stats.uniqueWords}</span>
+                        </div>
+                        <div class="metric-chip">
+                            <span class="metric-chip-icon">📚</span>
+                            <span class="metric-chip-label">Readability</span>
+                            <span class="metric-chip-val">${result.stats.readability}</span>
+                        </div>
+                        <div class="metric-chip">
+                            <span class="metric-chip-icon">📏</span>
+                            <span class="metric-chip-label">Avg Word Len</span>
+                            <span class="metric-chip-val">${result.stats.avgWordLen}</span>
+                        </div>
+                    </div>
+
+                    <div class="ai-tags">
+                        ${result.tags.map(t => `<span class="tag ${tagClass}">${t}</span>`).join('')}
+                    </div>
+
+                    <!-- FEATURE 6: Copy + Reactions -->
+                    <div class="action-row">
+                        <button class="action-btn" onclick="copyResult('${id}', this)">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            Copy Result
+                        </button>
+                        <div class="reaction-divider"></div>
+                        <div class="reaction-group">
+                            <button class="react-btn" onclick="toggleReact(this, '👍')" title="Helpful">👍<span class="react-count">0</span></button>
+                            <button class="react-btn" onclick="toggleReact(this, '❤️')" title="Love it">❤️<span class="react-count">0</span></button>
+                            <button class="react-btn" onclick="toggleReact(this, '🎯')" title="Accurate">🎯<span class="react-count">0</span></button>
+                            <button class="react-btn" onclick="toggleReact(this, '🤔')" title="Unsure">🤔<span class="react-count">0</span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        messagesEl.appendChild(row);
+        scrollBottom();
+
+        // Animate confidence bar
+        const confBar = row.querySelector('.confidence-bar');
+        requestAnimationFrame(() => {
+            setTimeout(() => { confBar.style.width = result.confidence + '%'; }, 80);
+        });
+
+        // Animate emotion bars
+        row.querySelectorAll('.emotion-fill').forEach((bar, i) => {
+            setTimeout(() => {
+                bar.style.width = bar.dataset.pct + '%';
+            }, 120 + i * 80);
+        });
+
+        addToHistory(result);
+        updateSessionStats(result);
+        sessionData.push({ text: result.text, sentiment: result.label, confidence: result.confidence, emotions: result.emotions, stats: result.stats });
+    }
+
+    function addToHistory(result) {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        const icons = { positive: '😊', negative: '😠', neutral: '😐' };
+        const snippet = result.text.length > 22 ? result.text.slice(0, 22) + '…' : result.text;
+        item.textContent = `${icons[result.sentiment]} ${snippet}`;
+        item.title = result.text;
+        sidebarHistory.insertBefore(item, sidebarHistory.firstChild);
+        if (sidebarHistory.children.length > 6) {
+            sidebarHistory.removeChild(sidebarHistory.lastChild);
+        }
+    }
+
+    function updateSessionStats(result) {
+        sessionCounts[result.sentiment]++;
+        document.getElementById('statPos').textContent = sessionCounts.positive;
+        document.getElementById('statNeg').textContent = sessionCounts.negative;
+        document.getElementById('statNeu').textContent = sessionCounts.neutral;
+        document.getElementById('statsPanel').style.display = 'block';
+    }
+
+    // ─── FEATURE 6: Copy Result ───
+    function copyResult(id, btn) {
+        const el = document.getElementById(id);
+        const sentiment = el.querySelector('.sb-title').textContent;
+        const conf = el.querySelector('.confidence-value').textContent;
+        const desc = el.querySelector('.ai-desc').textContent;
+        const text = `Sentiment: ${sentiment}\nConfidence: ${conf}\n\n${desc}`;
+        navigator.clipboard.writeText(text).then(() => {
+            btn.classList.add('copied');
+            btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+            setTimeout(() => {
+                btn.classList.remove('copied');
+                btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Result`;
+            }, 2000);
+        });
+    }
+
+    // ─── FEATURE 6: Reactions ───
+    function toggleReact(btn, emoji) {
+        const wasActive = btn.classList.contains('active');
+        const countEl = btn.querySelector('.react-count');
+        let count = parseInt(countEl.textContent) || 0;
+        if (wasActive) {
+            btn.classList.remove('active');
+            count = Math.max(0, count - 1);
+        } else {
+            btn.classList.add('active');
+            count++;
+        }
+        countEl.textContent = count;
+        countEl.classList.toggle('show', count > 0);
+    }
+
+    // ─── FEATURE 2: Export ───
+    function showExportModal() {
+        document.getElementById('exportModal').classList.add('show');
+    }
+    function hideExportModal(e) {
+        if (!e || e.target === document.getElementById('exportModal') || !e) {
+            document.getElementById('exportModal').classList.remove('show');
+        }
+    }
+
+    function exportAs(format) {
+        hideExportModal();
+        if (sessionData.length === 0) { showToast('No analyses to export yet!'); return; }
+
+        let content, filename, mime;
+        if (format === 'json') {
+            content = JSON.stringify(sessionData, null, 2);
+            filename = 'sentiment-results.json';
+            mime = 'application/json';
+        } else if (format === 'csv') {
+            const headers = 'Text,Sentiment,Confidence,Words,Sentences,Readability\n';
+            const rows = sessionData.map(d =>
+                `"${d.text.replace(/"/g,'""')}","${d.sentiment}","${d.confidence}%","${d.stats.words}","${d.stats.sentences}","${d.stats.readability}"`
+            ).join('\n');
+            content = headers + rows;
+            filename = 'sentiment-results.csv';
+            mime = 'text/csv';
+        } else {
+            content = sessionData.map((d,i) => `--- Analysis #${i+1} ---\nText: ${d.text}\nSentiment: ${d.sentiment}\nConfidence: ${d.confidence}%\nWords: ${d.stats.words} | Sentences: ${d.stats.sentences} | Readability: ${d.stats.readability}\n`).join('\n');
+            filename = 'sentiment-results.txt';
+            mime = 'text/plain';
+        }
+
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+        showToast(`✓ Exported as ${format.toUpperCase()}`);
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // ─── MAIN SEND ───
+    async function sendMessage() {
+        const text = input.value.trim();
+        if (!text) return;
+
+        input.value = '';
+        input.style.height = 'auto';
+        charCounter.textContent = '0/1000';
+        input.disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+
+        addUserMessage(text);
+        addTypingIndicator();
+
+        await delay(900 + Math.random() * 600);
+
+        removeTyping();
+        const result = analyseSentiment(text);
+        addAIMessage(result);
+
+        input.disabled = false;
+        document.getElementById('sendBtn').disabled = false;
+        input.focus();
+    }
+
+    function scrollBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function escHtml(s) {
+        return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+</script>
+</body>
+</html>
